@@ -20,6 +20,7 @@ runs:
       uses: actions/checkout@v5
       with:
         repository: honghaoz/bluebox
+        ref: ${{ github.event.inputs.commit_sha != 'N/A' && github.event.inputs.commit_sha || 'master' }}
         token: ${{ inputs.personal-access-token }}
         fetch-depth: 0
         submodules: recursive
