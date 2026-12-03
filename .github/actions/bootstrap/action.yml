@@ -1,8 +1,8 @@
 name: bootstrap
 description: 'Bootstrap the bluebox project with environment setup'
 inputs:
-  personal-access-token:
-    description: 'The personal access token for private repository access'
+  token:
+    description: 'The token used to check out the private honghaoz/bluebox repository'
     required: true
   artifacts-s3-endpoint:
     description: 'artifacts S3 endpoint'
@@ -21,7 +21,7 @@ runs:
       with:
         repository: honghaoz/bluebox
         ref: ${{ github.event.inputs.commit_sha != 'N/A' && github.event.inputs.commit_sha || 'master' }}
-        token: ${{ inputs.personal-access-token }}
+        token: ${{ inputs.token }}
         fetch-depth: 0
         submodules: recursive
         path: bluebox

@@ -66,10 +66,20 @@ jobs:
       - name: Check out current repository
         uses: actions/checkout@v5
           
+      - name: Create ibluebox-bot token
+        id: ibluebox-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          owner: honghaoz
+          repositories: bluebox
+          permission-contents: read
+
       - name: Bootstrap
         uses: ./.github/actions/bootstrap
         with:
-          personal-access-token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          token: ${{ steps.ibluebox-bot-token.outputs.token }}
           artifacts-s3-endpoint: ${{ secrets.ARTIFACTS_S3_ENDPOINT }}
           artifacts-s3-access-key-id: ${{ secrets.ARTIFACTS_S3_ACCESS_KEY_ID }}
           artifacts-s3-secret-access-key: ${{ secrets.ARTIFACTS_S3_SECRET_ACCESS_KEY }}
