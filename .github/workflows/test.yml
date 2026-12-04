@@ -111,7 +111,8 @@ jobs:
       # the cache can restore .build from an older Package.resolved, and SwiftPM's checkouts borrow objects from its
       # clones, so a ref left in a checkout can point to an object its clone has since dropped. SwiftPM in Xcode 26 then
       # fails to check out the new revision, and since caches save only on success, every rerun fails the same way.
-      # when resolving still fails after the retries for network errors, drop SwiftPM's caches and resolve from scratch.
+      # when resolving still fails after the retries for network errors, reset the build directory and resolve from
+      # scratch. the retry skips SwiftPM's shared cache instead of purging it, as other jobs on a self-hosted Mac use it.
       # a target that builds with xcodebuild keeps its clones in DerivedData, so a .build without checkouts is skipped.
       - name: Resolve packages
         if: startsWith(matrix.test-target, 'packages/') || startsWith(matrix.test-target, 'tools/')
@@ -122,16 +123,15 @@ jobs:
           fi
           resolve() {
             for attempt in 1 2 3; do
-              swift package resolve && return 0
+              swift package resolve "$@" && return 0
               [ "$attempt" -lt 3 ] && sleep 3
             done
             return 1
           }
           if ! resolve; then
-            echo "::warning::Resolving packages failed. Resolving again without SwiftPM's caches."
-            swift package purge-cache
+            echo "::warning::Resolving packages failed. Resolving again from scratch, without SwiftPM's shared cache."
             swift package reset
-            resolve
+            resolve --disable-dependency-cache
           fi
 
       - name: Restore Xcode derived data cache
