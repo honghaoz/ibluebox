@@ -146,14 +146,19 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ matrix.build-target }}-xcode-derived-data-${{ vars.XCODE_VERSION }}
 
-      - name: Clear Xcode module cache
+      - name: Clear Xcode module cache and package checkouts
         if: startsWith(matrix.build-target, 'apps/') || startsWith(matrix.build-target, 'playgrounds/')
         run: |
-          # actions/cache doesn't support exclusion globs; ensure ModuleCache.noindex is clean
+          # actions/cache doesn't support exclusion globs; ensure ModuleCache.noindex is clean.
+          # the package checkouts in SourcePackages borrow objects from the clones next to them, and the cache key changes
+          # only with the Xcode version, so a ref left in a checkout can point to an object its clone has since dropped,
+          # and resolving fails on every run until the Xcode version changes. Xcode makes the checkouts again from the
+          # cached clones.
           DERIVED_DATA_DIR=~/Library/Developer/Xcode/DerivedData
           if [ -d "$DERIVED_DATA_DIR" ]; then
             rm -rf "$DERIVED_DATA_DIR/ModuleCache.noindex"
             find "$DERIVED_DATA_DIR" -type d -name ModuleCache.noindex -prune -exec rm -rf {} +
+            find "$DERIVED_DATA_DIR" -type d -path '*/SourcePackages/checkouts' -prune -exec rm -rf {} +
           fi
 
       - name: Build
